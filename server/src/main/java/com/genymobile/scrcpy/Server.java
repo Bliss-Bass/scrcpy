@@ -32,8 +32,6 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import okhttp3.WebSocket;
-
 public final class Server {
 
     public static final String SERVER_PATH;
