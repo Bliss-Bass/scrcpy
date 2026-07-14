@@ -88,8 +88,11 @@ public final class Streamer {
         newBuffer.put(buffer);
         newBuffer.rewind();
 
+        byte[] copy = new byte[newBuffer.remaining()];
+        newBuffer.get(copy);
+
         if (codec == VideoCodec.H264 || codec == AudioCodec.OPUS) {
-            if (Server.webSocket.sendBytes(newBuffer.array()))
+            if (Server.webSocket.sendBytes(copy))
                 Ln.d("Sent packet to websocket");
             else Ln.d("Web socket unavailable");
         }
