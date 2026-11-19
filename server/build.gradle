@@ -2,7 +2,7 @@ apply plugin: 'com.android.library'
 
 android {
     namespace = 'com.genymobile.scrcpy'
-    compileSdk 35
+    compileSdk 37
     defaultConfig {
         // applicationId "com.genymobile.scrcpy"
         minSdkVersion 21
