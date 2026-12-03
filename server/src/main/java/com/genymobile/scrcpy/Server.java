@@ -44,10 +44,12 @@ public final class Server {
     }
 
     private static class Completion {
+        private final Looper looper;
         private int running;
         private boolean fatalError;
 
-        Completion(int running) {
+        Completion(Looper looper, int running) {
+            this.looper = looper;
             this.running = running;
         }
 
@@ -57,7 +59,7 @@ public final class Server {
                 this.fatalError = true;
             }
             if (running == 0 || this.fatalError) {
-                Looper.myLooper().quitSafely();
+                looper.quitSafely();
             }
         }
     }
@@ -159,7 +161,7 @@ public final class Server {
                 }
             }
 
-            Completion completion = new Completion(asyncProcessors.size());
+            Completion completion = new Completion(Looper.myLooper(), asyncProcessors.size());
             for (AsyncProcessor asyncProcessor : asyncProcessors) {
                 asyncProcessor.start((fatalError) -> {
                     completion.addCompleted(fatalError);
