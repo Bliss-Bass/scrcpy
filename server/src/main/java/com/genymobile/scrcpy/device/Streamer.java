@@ -21,6 +21,7 @@ public final class Streamer {
     private static final long PACKET_FLAG_KEY_FRAME = 1L << 62;
     private static final long PACKET_FLAG_AUDIO = 1L << 61;
 
+    private final Server.WebSocketBridge webSocket;
     private final FileDescriptor fd;
     private final Codec codec;
     private final boolean sendCodecMeta;
@@ -28,7 +29,8 @@ public final class Streamer {
 
     private final ByteBuffer headerBuffer = ByteBuffer.allocate(12);
 
-    public Streamer(FileDescriptor fd, Codec codec, boolean sendCodecMeta, boolean sendFrameMeta) {
+    public Streamer(Server.WebSocketBridge webSocket, FileDescriptor fd, Codec codec, boolean sendCodecMeta, boolean sendFrameMeta) {
+        this.webSocket = webSocket;
         this.fd = fd;
         this.codec = codec;
         this.sendCodecMeta = sendCodecMeta;
@@ -56,7 +58,7 @@ public final class Streamer {
             buffer.putInt(videoSize.getHeight());
             buffer.flip();
 //            IO.writeFully(fd, buffer);
-            Server.webSocket.sendString(videoSize.getWidth() + "x" + videoSize.getHeight());
+            webSocket.sendString(videoSize.getWidth() + "x" + videoSize.getHeight());
         }
     }
 
@@ -92,7 +94,7 @@ public final class Streamer {
         newBuffer.get(copy);
 
         if (codec == VideoCodec.H264 || codec == AudioCodec.OPUS) {
-            if (Server.webSocket.sendBytes(copy))
+            if (webSocket.sendBytes(copy))
                 Ln.d("Sent packet to websocket");
             else Ln.d("Web socket unavailable");
         }

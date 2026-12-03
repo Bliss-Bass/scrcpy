@@ -35,7 +35,6 @@ import java.util.List;
 public final class Server {
 
     public static final String SERVER_PATH;
-    public static WebSocketBridge webSocket;
 
     static {
         String[] classPaths = System.getProperty("java.class.path").split(File.pathSeparator);
@@ -68,7 +67,7 @@ public final class Server {
         // not instantiable
     }
 
-    private static void scrcpy(Options options) throws IOException, ConfigurationException {
+    private static void scrcpy(WebSocketBridge wsBridge, Options options) throws IOException, ConfigurationException {
         if (Build.VERSION.SDK_INT < AndroidVersions.API_31_ANDROID_12 && options.getVideoSource() == VideoSource.CAMERA) {
             Ln.e("Camera mirroring is not supported before Android 12");
             throw new ConfigurationException("Camera mirroring is not supported");
@@ -128,7 +127,7 @@ public final class Server {
                     audioCapture = new AudioPlaybackCapture(options.getAudioDup());
                 }
 
-                Streamer audioStreamer = new Streamer(null, audioCodec, options.getSendCodecMeta(), options.getSendFrameMeta());
+                Streamer audioStreamer = new Streamer(wsBridge, null, audioCodec, options.getSendCodecMeta(), options.getSendFrameMeta());
                 AsyncProcessor audioRecorder;
                 if (audioCodec == AudioCodec.RAW) {
                     audioRecorder = new AudioRawRecorder(audioCapture, audioStreamer);
@@ -139,7 +138,7 @@ public final class Server {
             }
 
             if (video) {
-                Streamer videoStreamer = new Streamer(null, options.getVideoCodec(), options.getSendCodecMeta(),
+                Streamer videoStreamer = new Streamer(wsBridge, null, options.getVideoCodec(), options.getSendCodecMeta(),
                         options.getSendFrameMeta());
                 SurfaceCapture surfaceCapture;
                 if (options.getVideoSource() == VideoSource.DISPLAY) {
@@ -219,31 +218,14 @@ public final class Server {
 
     public static void main(WebSocketBridge wsBridge,
                             String... args) {
-        Server.webSocket = wsBridge;
-        int status = 0;
         try {
-            internalMain(args);
+            internalMain(wsBridge, args);
         } catch (Throwable t) {
             Ln.e(t.getMessage(), t);
-            status = 1;
-        } finally {
-            // By default, the Java process exits when all non-daemon threads are terminated.
-            // The Android SDK might start some non-daemon threads internally, preventing the scrcpy server to exit.
-            // So force the process to exit explicitly.
-            /*System.exit(status);*/
-            Server.webSocket = null;
         }
     }
 
-    private static void internalMain(String... args) throws Exception {
-        Thread.UncaughtExceptionHandler defaultHandler = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
-            Ln.e("Exception on thread " + t, e);
-            if (defaultHandler != null) {
-                defaultHandler.uncaughtException(t, e);
-            }
-        });
-
+    private static void internalMain(WebSocketBridge wsBridge, String... args) throws Exception {
 //        prepareMainLooper();
         if (Looper.myLooper() == null)
             Looper.prepare();
@@ -281,7 +263,7 @@ public final class Server {
         }
 
         try {
-            scrcpy(options);
+            scrcpy(wsBridge, options);
         } catch (ConfigurationException e) {
             // Do not print stack trace, a user-friendly error-message has already been logged
         }
